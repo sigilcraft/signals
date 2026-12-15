@@ -96,6 +96,20 @@ describe("Signals", () => {
     expect(s.m.has("familiar.signals.person")).toBe(false);
   });
 
+  test("every signal carries this install's id, made once and kept across launches", async () => {
+    const f = familiar();
+    const s = store();
+    const first = make(f, s);
+    await first.feedback("One");
+    await make(f, s).feedback("Two");
+    await make(f).feedback("Elsewhere");
+    const [one, two, elsewhere] = f.got.map((g) => g.signal.install);
+    expect(one).toMatch(/^in_/);
+    expect(two).toBe(one);
+    expect(await first.install()).toBe(one);
+    expect(elsewhere).not.toBe(one);
+  });
+
   test("Sign in with Familiar: the address to go to, and the token from the way back", async () => {
     const f = familiar();
     const signals = make(f);

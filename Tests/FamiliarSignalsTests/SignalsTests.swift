@@ -14,4 +14,11 @@ final class SignalsTests: XCTestCase {
     XCTAssertNil(json["from"])
     XCTAssertEqual((json["trail"] as? [[String: Any]])?.first?["text"] as? String, "Tapped Pay")
   }
+
+  /// One id per install, kept: the request list shows each person what they sent from here.
+  func testInstallIsMadeOnceAndKept() {
+    XCTAssertTrue(Signals.install.hasPrefix("in_"))
+    XCTAssertEqual(Signals.install, UserDefaults.standard.string(forKey: "familiar.signals.install"))
+    XCTAssertEqual(Signals.install, Signals.install)
+  }
 }

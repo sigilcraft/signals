@@ -66,7 +66,19 @@ public enum Signals {
     var fingerprint: String?
     var links: [String: String]?
     var person: String?
+    var install: String?
   }
+
+  /// This install's id, made once and kept: the request list shows each person what they sent from here, and (signed in
+  /// with Familiar) from anywhere. Nobody else's.
+  public static let install: String = {
+    let defaults = UserDefaults.standard
+    let name = "familiar.signals.install"
+    if let id = defaults.string(forKey: name) { return id }
+    let id = "in_\(UUID().uuidString)"
+    defaults.set(id, forKey: name)
+    return id
+  }()
 
   /// Starts Signals. `key` is the project's publishable `fpk_` key. Crashes from the last run go out now.
   public static func start(key: String, host: URL = defaultHost, release: String? = nil, captureCrashes: Bool = true) {
@@ -228,7 +240,7 @@ actor Core {
     var w = place
     if let screen { w.screen = screen }
     return .init(id: id ?? "sig_\(UUID().uuidString)", kind: kind, text: String(text.prefix(8000)), from: from, where: w, error: error,
-                 trail: trail.isEmpty ? nil : trail, fingerprint: nil, links: nil, person: person)
+                 trail: trail.isEmpty ? nil : trail, fingerprint: nil, links: nil, person: person, install: Signals.install)
   }
 
   func send(_ kind: Signals.Kind, text: String, error: Signals.ErrorInfo? = nil, screenshot: Data? = nil, from: String? = nil, screen: String? = nil) async -> Signals.Result {

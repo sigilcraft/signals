@@ -38,6 +38,8 @@ export type Signal = {
   fingerprint?: string;
   links?: Record<string, string>;
   person?: string;
+  /** This install of the app, so whoever sent it sees it in their list here. */
+  install?: string;
 };
 
 /**
@@ -94,6 +96,7 @@ export type Extra = {
 
 const QUEUE = "familiar.signals.queue";
 const PERSON = "familiar.signals.person";
+const INSTALL = "familiar.signals.install";
 const MAX_QUEUED = 50;
 /** The same error is sent once a minute at most, and no more than this many errors a minute in all. */
 const SAME_ERROR_MS = 60_000;
@@ -284,6 +287,19 @@ export class Signals {
     return this.key;
   }
 
+  /**
+   * This install's id, made once and kept: the request list shows each person what they sent from here, and (signed in
+   * with Familiar) from anywhere. Nobody else's.
+   */
+  async install() {
+    if (!this.installId) {
+      const kept = await this.storage.getItem(INSTALL);
+      this.installId = kept ?? newId().replace(/^sig_/, "in_");
+      if (!kept) await this.storage.setItem(INSTALL, this.installId);
+    }
+    return this.installId;
+  }
+
   /** Calls back with who's signed in now and whenever it changes; returns a function that stops it. */
   onPerson(listener: (token: string | null) => void) {
     this.personListeners.add(listener);
@@ -310,6 +326,8 @@ export class Signals {
     return true;
   }
 
+  private installId?: string;
+
   private async personToken() {
     if (this.person === undefined) this.person = (await this.storage.getItem(PERSON)) ?? null;
     return this.person ?? undefined;
@@ -327,6 +345,7 @@ export class Signals {
       fingerprint: extra.fingerprint,
       links: extra.links,
       person: await this.personToken(),
+      install: await this.install(),
       ...more,
     };
     const r = await this.post(s, extra.screenshot);

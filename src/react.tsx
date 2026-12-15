@@ -19,7 +19,7 @@ export type Sent = {
   id: string; at: number; note: string; status: string; reply: string | null; messages: Message[]; aspect: number | null; image: string | null;
 };
 /** What goes with every call: the project's key, a name they typed, and Familiar's token for who they are. */
-export type Scope = { app?: string; key?: string; from?: string; person?: string };
+export type Scope = { app?: string; key?: string; from?: string; person?: string; install?: string };
 const ScopeContext = createContext<Scope>({});
 type Query<Args extends DefaultFunctionArgs, Result> = FunctionReference<'query', 'public', Args, Result>;
 type Mutation<Args extends DefaultFunctionArgs, Result> = FunctionReference<'mutation', 'public', Args, Result>;
@@ -367,9 +367,12 @@ export function SignalsEditor({ from, host = DEFAULT_APP_HOST, ...props }: Omit<
   const signals = Signals.current;
   const client = useMemo(() => new ConvexReactClient(host), [host]);
   const [person, setPerson] = useState<string | undefined>();
+  const [install, setInstall] = useState<string>();
   useEffect(() => signals?.onPerson((token) => setPerson(token ?? undefined)), [signals]);
-  const scope = useMemo<Scope>(() => ({ key: signals?.projectKey, ...(from ? { from } : {}), ...(person ? { person } : {}) }), [signals, from, person]);
-  if (!signals) return null;
+  useEffect(() => void signals?.install().then(setInstall), [signals]);
+  const scope = useMemo<Scope>(() => ({ key: signals?.projectKey, install, ...(from ? { from } : {}), ...(person ? { person } : {}) }), [signals, from, person, install]);
+  // Only once this install is known, so the list never asks without it and comes back empty.
+  if (!signals || !install) return null;
   return (
     <ConvexProvider client={client}>
       <FeedbackLoop api={anyApi.changeRequests as unknown as FeedbackApi} scope={scope} {...props} />

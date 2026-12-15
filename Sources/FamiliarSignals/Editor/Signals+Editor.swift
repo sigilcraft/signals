@@ -12,7 +12,7 @@ public extension Signals {
   @MainActor
   static func startEditor(appName: String, from: String? = nil, style: FeedbackStyle = FeedbackStyle(), host: URL = appHost) async {
     guard let key = started else { return }
-    var scope = ["key": key]
+    var scope = ["key": key, "install": install]
     if let from, !from.isEmpty { scope["from"] = from }
     let backend = ConvexHTTPBackend(url: host, scope: scope, more: { Keychain.get().map { ["person": $0] } ?? [:] })
     ChangeRequests.shared.configure(backend: backend, appName: appName, style: style)
