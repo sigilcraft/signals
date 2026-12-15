@@ -162,7 +162,10 @@ export class Signals {
   private undo: (() => void)[] = [];
   private personListeners = new Set<(token: string | null) => void>();
 
-  constructor(private readonly options: Options) {
+  private readonly options: Options;
+
+  constructor(options: Options) {
+    this.options = options;
     if (!options.key) throw new Error("Signals needs the project's key");
     this.key = options.key;
     this.host = (options.host ?? DEFAULT_HOST).replace(/\/+$/, "");
