@@ -16,6 +16,8 @@
 /** The shape version this package speaks (the server's `Signals-Version`). */
 export const VERSION = "2026-12-15";
 export const DEFAULT_HOST = "https://unique-minnow-651.convex.site";
+/** Familiar's Convex address, which the editor and its list talk to. */
+export const DEFAULT_APP_HOST = "https://unique-minnow-651.convex.cloud";
 
 export type Kind = "feedback" | "error" | "anomaly" | "report";
 
@@ -158,6 +160,7 @@ export class Signals {
   private errorTimes: number[] = [];
   private flushing: Promise<void> | null = null;
   private undo: (() => void)[] = [];
+  private personListeners = new Set<(token: string | null) => void>();
 
   constructor(private readonly options: Options) {
     if (!options.key) throw new Error("Signals needs the project's key");
@@ -214,6 +217,7 @@ export class Signals {
    */
   async setPerson(token: string | null) {
     this.person = token;
+    this.personListeners.forEach((l) => l(token));
     if (token) await this.storage.setItem(PERSON, token);
     else await this.storage.removeItem(PERSON);
   }
@@ -270,6 +274,18 @@ export class Signals {
   flush(): Promise<void> {
     this.flushing ??= this.drain().finally(() => { this.flushing = null; });
     return this.flushing;
+  }
+
+  /** The project's key, for the editor. */
+  get projectKey() {
+    return this.key;
+  }
+
+  /** Calls back with who's signed in now and whenever it changes; returns a function that stops it. */
+  onPerson(listener: (token: string | null) => void) {
+    this.personListeners.add(listener);
+    void this.personToken().then((t) => this.personListeners.has(listener) && listener(t ?? null));
+    return () => void this.personListeners.delete(listener);
   }
 
   /** Stops capturing errors and listening for the network. */

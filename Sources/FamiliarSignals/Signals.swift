@@ -70,6 +70,7 @@ public enum Signals {
 
   /// Starts Signals. `key` is the project's publishable `fpk_` key. Crashes from the last run go out now.
   public static func start(key: String, host: URL = defaultHost, release: String? = nil, captureCrashes: Bool = true) {
+    started = key
     Task { await core.start(key: key, host: host, release: release ?? appRelease) }
     if captureCrashes { Crashes.install() }
   }
@@ -163,6 +164,8 @@ public enum Signals {
   }
 
   static let core = Core()
+  /// The key `start` was given, at once (the core takes it a moment later).
+  nonisolated(unsafe) static var started: String?
 
   static var appRelease: String? {
     let info = Bundle.main.infoDictionary ?? [:]

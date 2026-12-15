@@ -1,0 +1,49 @@
+/* feedback-loop's web editor and list. Set the --fl-* variables to the app's own colors; these are the defaults. */
+:where(:root){--fl-wash:#f2f2f7;--fl-ink:#1d1d1f;--fl-muted:#6e6e73;--fl-line:#e5e5ea;--fl-paper:#ffffff;--fl-surface:#ffffff;--fl-accent:#1d1d1f;--fl-danger:#d70015;--fl-hairline:#1d1d1f12;--fl-faint:#aeaeb2;--fl-working:#f56300;--fl-success:#248a3d;--fl-r-md:14px;--fl-r-full:999px;--fl-r-xs:6px;--fl-base:.22s;--fl-ease:cubic-bezier(.2,.8,.2,1)}
+@keyframes fl-appear{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+/* The change request editor (change-request.tsx): the page to draw on, framed on the wash, with the note below. */
+.change-request{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:12px 24px 20px;background:var(--fl-wash);color:var(--fl-ink);display:grid;grid-template-rows:auto 1fr auto;gap:12px}
+.change-request[open]{animation:fl-appear var(--fl-base) var(--fl-ease)}
+.change-request::backdrop{background:var(--fl-wash)}
+.change-request-controls{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:40px}
+.change-request-tools{display:flex;gap:4px}
+.change-request-hint{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;color:var(--fl-muted);pointer-events:none}
+.change-request-page{min-height:0;display:flex;align-items:center;justify-content:center}
+.change-request-page canvas{max-width:100%;max-height:100%;border:1px solid var(--fl-line);border-radius:var(--fl-r-md);background:var(--fl-paper);cursor:crosshair;touch-action:none;box-shadow:0 1px 4px var(--fl-hairline)}
+.change-request-compose{width:min(640px,100%);margin:0 auto}
+.change-request-problem{margin:0 0 8px 12px;font-size:13px;color:var(--fl-danger)}
+.change-request-field{display:flex;align-items:flex-end;background:var(--fl-surface);border:1px solid var(--fl-line);border-radius:12px}
+.change-request-field textarea{flex:1;border:0;font-family:inherit;background:transparent;resize:none;padding:12px;font-size:15px;line-height:1.4;field-sizing:content;max-height:8lh;color:var(--fl-ink);outline:none}
+.change-request-send{flex:none;width:28px;height:28px;margin:8px;border:0;border-radius:var(--fl-r-full);background:var(--fl-accent);color:var(--fl-surface);display:grid;place-items:center;cursor:pointer}
+.change-request-send:disabled{opacity:.3}
+.change-request-sent{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);margin:0;padding:8px 16px;background:var(--fl-surface);border:1px solid var(--fl-line);border-radius:var(--fl-r-full);font-size:13px;box-shadow:0 1px 4px var(--fl-hairline);z-index:50;animation:fl-appear var(--fl-base) var(--fl-ease)}
+/* Change requests, from the account menu: a list of what you sent, and one opened to what Claude and you said. */
+.change-requests{list-style:none;margin:8px 0 0;padding:0}
+.change-requests li+li{border-top:1px solid var(--fl-line)}
+.change-requests button{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;border:0;background:none;text-align:left;cursor:pointer;color:var(--fl-ink)}
+.change-requests img,.change-request-blank{flex:none;width:56px;height:40px;object-fit:cover;object-position:top;border:1px solid var(--fl-line);border-radius:var(--fl-r-xs);background:var(--fl-wash)}
+.change-requests span{display:grid;gap:2px;min-width:0}
+.change-requests b{font-weight:400;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.change-request-status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fl-muted)}
+.change-request-status i{width:6px;height:6px;border-radius:var(--fl-r-full);background:var(--fl-faint)}
+.change-request-status.working i,.change-request-status.building i{background:var(--fl-working)}
+.change-request-status.replied i,.change-request-status.done i{background:var(--fl-success)}
+.change-request-status.failed i{background:var(--fl-danger)}
+.change-request-detail{display:grid;gap:0}
+.change-request-back{display:inline-flex;align-items:center;gap:6px;justify-self:start;border:0;background:none;padding:0;color:var(--fl-muted);font-size:13px;cursor:pointer}
+.change-request-detail>img{margin-top:20px;width:100%;max-height:320px;object-fit:contain;object-position:top;border:1px solid var(--fl-line);border-radius:var(--fl-r-md);background:var(--fl-wash)}
+.change-request-note{margin:20px 0 6px;font-size:16px;white-space:pre-wrap}
+.change-request-message{margin-top:20px}
+.change-request-message small{font-size:12px;color:var(--fl-muted)}
+.change-request-message p{margin:2px 0 0;white-space:pre-wrap}
+.change-request-detail .change-request-compose{margin-top:24px;width:100%}
+.change-request-blank{display:grid;place-items:center;color:var(--fl-faint)}
+.change-request-remove{justify-self:start;margin-top:24px;border:0;background:none;padding:0;color:var(--fl-danger);font-size:13px;cursor:pointer}
+button.change-request-sent{cursor:pointer;color:var(--fl-ink);font:inherit;font-size:13px}
+
+/* The list's own dialog, when the app doesn't pass one. */
+.change-request-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 64px);border:1px solid var(--fl-line);border-radius:var(--fl-r-md);padding:28px;background:var(--fl-paper);color:var(--fl-ink);overflow:auto}
+.change-request-dialog::backdrop{background:#0003}
+.change-request-dialog h2{margin:0;font-size:20px;font-weight:400}
+.change-request-close{position:absolute;top:16px;right:16px;border:0;background:none;color:var(--fl-muted);cursor:pointer}
+.change-request-empty{color:var(--fl-muted)}

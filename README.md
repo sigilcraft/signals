@@ -19,6 +19,8 @@ Ten people reporting one bug make one fix, not ten.
 
 ```sh
 npm install @sigilcraft/signals
+# or straight from GitHub
+npm install github:sigilcraft/signals
 ```
 
 ```js
@@ -50,6 +52,23 @@ Or skip all this: in Familiar, open the project and tap **Set up** under In app 
 | What they did | `signals.step("Tapped Pay")` | `Signals.step("Tapped Pay")` |
 
 Uncaught errors and crashes are sent by themselves. So is everything that couldn't go out while offline.
+
+## The drawing editor
+
+Let people draw on what they see and say what to change. On iPhone, a screenshot opens it. On the web, ⌘⇧E does.
+
+```swift
+await Signals.startEditor(appName: "Ombu", from: user?.name)
+```
+
+```jsx
+import { SignalsEditor } from "@sigilcraft/signals/react";
+import "@sigilcraft/signals/style.css";
+
+<SignalsEditor from={user?.name} listing={open} onListing={setOpen} />
+```
+
+`listing` opens their list of requests, with where each stands and what the agent said. Put it behind a menu item.
 
 ## Who gets a fix right away
 
@@ -112,6 +131,6 @@ The answer is `202 { "id", "status" }`. The status is `working` (a fix started),
 
 ## Developing
 
-`cd js && npm install && npm test`. The Swift package builds with Xcode, or `swift build` on a Mac.
+`npm install && npm test`. The Swift package builds with Xcode, or `swift build` on a Mac.
 
 MIT license.
