@@ -3,3 +3,5 @@ dist/
 .build/
 .swiftpm/
 *.xcodeproj/
+js/README.md
+js/LICENSE

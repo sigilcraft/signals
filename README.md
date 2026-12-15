@@ -18,11 +18,11 @@ Ten people reporting one bug make one fix, not ten.
 **Web, React Native, Node**
 
 ```sh
-npm install @familiar/signals
+npm install @sigilcraft/signals
 ```
 
 ```js
-import { Signals } from "@familiar/signals";
+import { Signals } from "@sigilcraft/signals";
 
 const signals = Signals.init({ key: "fpk_…" });
 ```

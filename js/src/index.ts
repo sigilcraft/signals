@@ -1,7 +1,7 @@
 /**
  * Signals: feedback and errors from any app, straight to Familiar.
  *
- *   import { Signals } from "@familiar/signals";
+ *   import { Signals } from "@sigilcraft/signals";
  *   const signals = Signals.init({ key: "fpk_…" });
  *   signals.feedback("The timer skips a second");
  *
