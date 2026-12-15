@@ -1,8 +1,21 @@
 # Signals
 
-Feedback and errors from any app, straight to Familiar. One call sends one signal. Familiar turns it into work on the project, or joins it to work already under way on the same problem, so ten people reporting one bug make one fix.
+**Your users tell you what's broken. Signals hands it to Familiar, and Familiar fixes it.**
 
-## JavaScript (web, React Native, Node)
+```mermaid
+flowchart LR
+  A[Feedback<br/>Errors<br/>Crashes] --> B[Signals]
+  B --> C{Familiar}
+  C -->|already being fixed| D[Joins that fix]
+  C -->|from you or your people| E[Fix starts now]
+  C -->|from anyone else| F[Waits for your OK]
+```
+
+Ten people reporting one bug make one fix, not ten.
+
+## Install
+
+**Web, React Native, Node**
 
 ```sh
 npm install @familiar/signals
@@ -11,56 +24,79 @@ npm install @familiar/signals
 ```js
 import { Signals } from "@familiar/signals";
 
-const signals = Signals.init({ key: "fpk_…", release: "1.4 (31)" });
-signals.screen("Checkout");               // where they are, kept for the trail
-signals.step("Tapped Pay");               // what they did, kept for the trail
-signals.feedback("The total is wrong", { screenshot: blob });
-signals.error(err);                       // uncaught errors are sent by themselves
+const signals = Signals.init({ key: "fpk_…" });
 ```
 
-## Swift (iOS, macOS)
+**iOS and Mac**
 
-In Xcode, File > Add Package Dependencies, `https://github.com/sigilcraft/signals`, product `FamiliarSignals`. Then:
+In Xcode, choose File › Add Package Dependencies and paste `https://github.com/sigilcraft/signals`.
 
 ```swift
 import FamiliarSignals
 
 Signals.start(key: "fpk_…")
-Signals.screen("Checkout")
-await Signals.feedback("The total is wrong", image: screenshot)
-await Signals.error(error)   // crashes are kept and sent at the next launch
 ```
 
-## Anything else
+Or skip all this: in Familiar, open the project and tap **Set up** under In app feedback. Your agent adds Signals to your app, key and all.
 
-```sh
-curl https://unique-minnow-651.convex.site/v1/signals \
-  -H "Authorization: Bearer fsk_…" -H "Content-Type: application/json" \
-  -d '{"kind":"error","text":"Checkout failed","fingerprint":"posthog:123"}'
+## Use
+
+| To send | JavaScript | Swift |
+|---|---|---|
+| Feedback | `signals.feedback("The total is wrong")` | `await Signals.feedback("The total is wrong")` |
+| With a picture | `signals.feedback(text, { screenshot })` | `await Signals.feedback(text, image: shot)` |
+| An error | `signals.error(err)` | `await Signals.error(error)` |
+| Where they are | `signals.screen("Checkout")` | `Signals.screen("Checkout")` |
+| What they did | `signals.step("Tapped Pay")` | `Signals.step("Tapped Pay")` |
+
+Uncaught errors and crashes are sent by themselves. So is everything that couldn't go out while offline.
+
+## Who gets a fix right away
+
+You do, and anyone you add under **People** on the project's screen in Familiar. Everyone else's feedback waits for your OK.
+
+For Signals to know who someone is, they sign in with Familiar once:
+
+```js
+location.href = signals.signInUrl("myapp://signals");
+// back in your app:
+await signals.finishSignIn(url);
 ```
+
+```swift
+try await Signals.signIn(returnScheme: "myapp")
+```
+
+A name someone types is shown to you but never trusted.
 
 ## Keys
 
-`fpk_` keys are publishable: they go inside apps and can only send. `fsk_` keys are secret: keep them on your own servers and trackers. What they send runs right away, as the owner's own.
+| Key | Where it goes | What it can do |
+|---|---|---|
+| `fpk_…` | Inside your app | Send |
+| `fsk_…` | Your own servers only | Send, read, and start fixes right away |
 
-## Who runs right away
+## From anywhere else
 
-A signal from the project's owner, or from anyone on the project's People list, starts work at once. Everything else waits for the owner's OK. Who sent it has to be proven, never typed: either they sign in with Familiar (`signals.signInUrl` and `finishSignIn` in JavaScript, `Signals.signIn(returnScheme:)` in Swift), or an app that already knows them, like Familiar itself, gets a token for them and calls `setPerson`.
+Anything that can make a web request can send a signal:
 
-## Signals that can't be sent
+```sh
+curl https://unique-minnow-651.convex.site/v1/signals \
+  -H "Authorization: Bearer fsk_…" \
+  -d '{"kind": "error", "text": "Checkout failed"}'
+```
 
-Offline or unreachable, a signal waits in storage and goes out later with the same id, so it's never counted twice. The same error is sent at most once a minute, and no more than twenty errors a minute in all.
+<details>
+<summary>Everything a signal can carry</summary>
 
-## The shape
-
-`POST /v1/signals`, key as a bearer token, `Signals-Version: 2026-12-15`. JSON, or multipart with the JSON in `signal` and a picture in `screenshot` (PNG, JPEG, HEIC or WebP, at most 5 MB).
+`POST /v1/signals` with the key as a bearer token. Send JSON, or multipart with the JSON in `signal` and a picture in `screenshot` (PNG, JPEG, HEIC or WebP, up to 5 MB). Only `text` is required.
 
 ```json
 {
-  "id": "your id, so sending it twice is safe",
+  "id": "your own id, so sending twice is safe",
   "kind": "feedback | error | anomaly | report",
   "text": "what happened",
-  "from": "a name they typed (shown, never trusted)",
+  "from": "a name they typed",
   "where": { "screen": "", "release": "", "device": "", "os": "", "platform": "" },
   "error": { "type": "", "message": "", "stack": "" },
   "trail": [{ "at": 1765843200000, "kind": "action", "text": "Tapped Pay" }],
@@ -70,8 +106,12 @@ Offline or unreachable, a signal waits in storage and goes out later with the sa
 }
 ```
 
-Only `text` is required. The answer is `202 { "id", "status" }`, where status is `working` (an agent took it), `waiting` (for the owner's OK), `joined` (the same problem as open work) or `received` (being compared with open work).
+The answer is `202 { "id", "status" }`. The status is `working` (a fix started), `waiting` (for your OK), `joined` (same problem as a fix already open) or `received` (still being compared).
+
+</details>
 
 ## Developing
 
-`cd js && npm install && npm test`. The Swift package builds with Xcode or `swift build` on a Mac.
+`cd js && npm install && npm test`. The Swift package builds with Xcode, or `swift build` on a Mac.
+
+MIT license.
