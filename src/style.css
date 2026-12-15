@@ -1,4 +1,4 @@
-/* feedback-loop's web editor and list. Set the --fl-* variables to the app's own colors; these are the defaults. */
+/* The Signals web editor and list. Set the --fl-* variables to the app's own colors; these are the defaults. */
 :where(:root){--fl-wash:#f2f2f7;--fl-ink:#1d1d1f;--fl-muted:#6e6e73;--fl-line:#e5e5ea;--fl-paper:#ffffff;--fl-surface:#ffffff;--fl-accent:#1d1d1f;--fl-danger:#d70015;--fl-hairline:#1d1d1f12;--fl-faint:#aeaeb2;--fl-working:#f56300;--fl-success:#248a3d;--fl-r-md:14px;--fl-r-full:999px;--fl-r-xs:6px;--fl-base:.22s;--fl-ease:cubic-bezier(.2,.8,.2,1)}
 @keyframes fl-appear{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
 /* The change request editor (change-request.tsx): the page to draw on, framed on the wash, with the note below. */
@@ -17,7 +17,7 @@
 .change-request-send{flex:none;width:28px;height:28px;margin:8px;border:0;border-radius:var(--fl-r-full);background:var(--fl-accent);color:var(--fl-surface);display:grid;place-items:center;cursor:pointer}
 .change-request-send:disabled{opacity:.3}
 .change-request-sent{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);margin:0;padding:8px 16px;background:var(--fl-surface);border:1px solid var(--fl-line);border-radius:var(--fl-r-full);font-size:13px;box-shadow:0 1px 4px var(--fl-hairline);z-index:50;animation:fl-appear var(--fl-base) var(--fl-ease)}
-/* Change requests, from the account menu: a list of what you sent, and one opened to what Claude and you said. */
+/* Change requests, from the account menu: a list of what you sent, and one opened to what the agent and you said. */
 .change-requests{list-style:none;margin:8px 0 0;padding:0}
 .change-requests li+li{border-top:1px solid var(--fl-line)}
 .change-requests button{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;border:0;background:none;text-align:left;cursor:pointer;color:var(--fl-ink)}

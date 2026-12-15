@@ -8,7 +8,7 @@ final class ChangeRequestsTests: XCTestCase {
     ChangeRequests.Sent(id: id, at: 0, note: id, status: status)
   }
 
-  /// Those Claude is still on come first, those it's finished after, each keeping the server's newest-first order.
+  /// Those the agent is still on come first, those it's finished after, each keeping the server's newest-first order.
   func testSplitKeepsOrderWithinEachSection() {
     let sent = [request("a", "done"), request("b", "working"), request("c", "failed"), request("d", "open"), request("e", "replied")]
     let (going, finished) = ChangeRequestsView.split(sent)

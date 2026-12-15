@@ -43,7 +43,7 @@ const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
 type Stroke = [number, number][];
 
 export function FeedbackLoop({ scope = {}, ...props }: Parameters<typeof Loop>[0] & {
-  /** On the shared feedback hub: the app's name there, and its key. */
+  /** Sent with every call: the app's key, and who's using it. SignalsEditor fills it in from Signals.current. */
   scope?: Scope;
 }) {
   return <ScopeContext.Provider value={scope}><Loop {...props} /></ScopeContext.Provider>;
@@ -238,7 +238,7 @@ function browser() {
 const LABELS: Record<string, string> = { open: 'Waiting', working: 'Working', building: 'Building', replied: 'Replied', done: 'Done', failed: 'Failed', closed: 'Closed' };
 const finished = (status: string) => ['replied', 'done', 'failed', 'closed'].includes(status);
 
-/** Your requests, those Claude is still on first; one opens to its screenshot (if it has one) and what Claude and you said. */
+/** Your requests, those the agent is still on first; one opens to its screenshot (if it has one) and what the agent and you said. */
 function Requests({ api, Modal, title, hint, onClose }: { api: FeedbackApi; Modal: ComponentType<ModalProps>; title: string; hint: string; onClose: () => void }) {
   const scope = useContext(ScopeContext);
   const sent = useQuery(api.mine, scope);

@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit
 
 /// Asking for a change to the app from inside it, an ask: take a screenshot, and the editor opens on it to draw on and
-/// say what to change. Feedback in words from the app's own text, in any shape, goes through FeedbackClient. It goes to the server, where the runner hands it to Claude; the request says when it's done, or
-/// what Claude asks, which you answer from it. Only accounts the server allows see any of it. Mirrors src/convex.ts.
+/// say what to change. Feedback in words from the app's own text, in any shape, goes through FeedbackClient. It goes to Familiar, where an agent takes it on; the request says when it's done, or
+/// what the agent asks, which you answer from it. Only keys and accounts Familiar allows see any of it. Mirrors src/react.tsx.
 ///
 ///     ChangeRequests.shared.configure(backend: server, appName: "Pantry", style: FeedbackStyle(accent: .brown))
 ///     ChangeRequests.shared.start()
@@ -31,7 +31,7 @@ import UIKit
     public var note: String
     public var status: String
     public var reply: String?
-    /// What Claude and you said about it, in order.
+    /// What the agent and you said about it, in order.
     public var messages: [Message]?
     /// Width over height, for a screenshot from the website; one from the phone is the phone's shape.
     public var aspect: Double?
@@ -108,7 +108,7 @@ import UIKit
     loaded = true
   }
 
-  /// Takes a request off the list; one Claude hasn't finished is closed.
+  /// Takes a request off the list; one the agent hasn't finished is closed.
   public func remove(_ id: String) async {
     struct Args: Encodable { var id: String }
     withAnimation { sent.removeAll { $0.id == id } }
@@ -116,7 +116,7 @@ import UIKit
     await load()
   }
 
-  /// Answers Claude's question, or says more about one that failed, which puts it back in line.
+  /// Answers the agent's question, or says more about one that failed, which puts it back in line.
   public func answer(_ id: String, _ text: String) async throws {
     struct Args: Encodable { var id: String; var text: String }
     let _: Ignored? = try await mutation("answer", Args(id: id, text: text))
@@ -291,7 +291,7 @@ private struct FloatingChip<Content: View>: View {
 /// The editor, told apart so a screenshot of it doesn't open another.
 private final class EditorHost: UIHostingController<RequestEditor> {}
 
-/// Word that an ask went to Claude.
+/// Word that an ask went to the agent.
 private struct SentChip: View {
   private var style: FeedbackStyle { ChangeRequests.shared.style }
   let close: () -> Void
@@ -460,7 +460,7 @@ private struct Sketch: UIViewRepresentable {
   }
 }
 
-/// Your requests, those Claude is on above those it's finished, each with its screenshot. Tap one for the whole of
+/// Your requests, those the agent is on above those it's finished, each with its screenshot. Tap one for the whole of
 /// it; swipe one away to remove it.
 public struct ChangeRequestsView: View {
   private var style: FeedbackStyle { ChangeRequests.shared.style }
@@ -517,7 +517,7 @@ public struct ChangeRequestsView: View {
     }.multilineTextAlignment(.center).padding(.horizontal, 40)
   }
 
-  /// Those Claude is still on, then those it's finished, each newest first as they come.
+  /// Those the agent is still on, then those it's finished, each newest first as they come.
   public static func split(_ sent: [ChangeRequests.Sent]) -> (going: [ChangeRequests.Sent], finished: [ChangeRequests.Sent]) {
     (sent.filter { !finished($0.status) }, sent.filter { finished($0.status) })
   }
@@ -530,7 +530,7 @@ public struct ChangeRequestsView: View {
     default: style.idle
     }
   }
-  /// Whether Claude is done with it; removing one that isn't also stops it.
+  /// Whether the agent is done with it; removing one that isn't also stops it.
   public static func finished(_ status: String) -> Bool { ["replied", "done", "failed", "closed"].contains(status) }
   public static func label(_ status: String) -> String {
     switch status {
@@ -598,7 +598,7 @@ private struct ChangeRequestShot: View {
   }
 }
 
-/// One request in full: the screenshot, the note, where it stands, and what Claude and you said. When Claude asked
+/// One request in full: the screenshot, the note, where it stands, and what the agent and you said. When the agent asked
 /// something, or it failed, a field at the bottom answers, which puts it back in line.
 private struct ChangeRequestDetail: View {
   private var style: FeedbackStyle { ChangeRequests.shared.style }
@@ -606,7 +606,7 @@ private struct ChangeRequestDetail: View {
   let fallback: ChangeRequests.Sent
   var requests = ChangeRequests.shared
   private var request: ChangeRequests.Sent { requests.sent.first { $0.id == id } ?? fallback }
-  /// What was said, or for a request from before the thread, Claude's one reply.
+  /// What was said, or for a request from before the thread, the agent's one reply.
   private var thread: [ChangeRequests.Message] {
     if let messages = request.messages, !messages.isEmpty { return messages }
     return request.reply.map { [ChangeRequests.Message(from: "claude", text: $0, at: request.at)] } ?? []
