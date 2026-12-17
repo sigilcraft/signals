@@ -218,10 +218,18 @@ actor Core {
     place.os = ProcessInfo.processInfo.operatingSystemVersionString
     place.platform = "macos"
     #endif
-    for crash in Crashes.takeSaved() {
-      enqueue(signal(.error, text: crash.message, error: Signals.ErrorInfo(type: crash.type, message: crash.message, stack: crash.stack), id: crash.id))
-    }
+    for crash in Crashes.takeSaved() { enqueue(crashSignal(crash)) }
     await flush()
+  }
+
+  /// A crash the system told us about after the fact (MetricKit): sent now, or kept until it can be.
+  func crashed(_ crash: Crashes.Saved) async {
+    enqueue(crashSignal(crash))
+    await flush()
+  }
+
+  private func crashSignal(_ crash: Crashes.Saved) -> Signals.Signal {
+    signal(.error, text: crash.message, error: Signals.ErrorInfo(type: crash.type, message: crash.message, stack: crash.stack), id: crash.id)
   }
 
   func screen(_ name: String) {
@@ -334,38 +342,6 @@ actor Core {
     uname(&info)
     let m = withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
     return m.isEmpty || m.hasPrefix("x86") || m.hasPrefix("arm64") ? nil : m
-  }
-}
-
-/// Crashes: written to disk as the app goes down (nothing can be sent then), and sent at the next start.
-enum Crashes {
-  struct Saved: Codable { var id: String; var type: String; var message: String; var stack: String }
-
-  static let file: URL = {
-    let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("FamiliarSignals", isDirectory: true)
-    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    return dir.appendingPathComponent("crash.json")
-  }()
-
-  nonisolated(unsafe) private static var previous: (@convention(c) (NSException) -> Void)?
-  nonisolated(unsafe) private static var installed = false
-
-  static func install() {
-    guard !installed else { return }
-    installed = true
-    previous = NSGetUncaughtExceptionHandler()
-    NSSetUncaughtExceptionHandler { e in
-      let saved = Saved(id: "sig_\(UUID().uuidString)", type: e.name.rawValue, message: e.reason ?? e.name.rawValue,
-                        stack: e.callStackSymbols.prefix(40).joined(separator: "\n"))
-      try? JSONEncoder().encode(saved).write(to: Crashes.file, options: .atomic)
-      Crashes.previous?(e)
-    }
-  }
-
-  static func takeSaved() -> [Saved] {
-    guard let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return [] }
-    try? FileManager.default.removeItem(at: file)
-    return [saved]
   }
 }
 
