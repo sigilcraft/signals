@@ -49,10 +49,12 @@ export function FeedbackLoop({ scope = {}, ...props }: Parameters<typeof Loop>[0
   return <ScopeContext.Provider value={scope}><Loop {...props} /></ScopeContext.Provider>;
 }
 
-function Loop({ api, listing, onListing, Modal = Dialog, title = 'Asks', hint = 'Press ⌘⇧E on any page to ask for a change.' }: {
+function Loop({ api, listing, onListing, onSent, Modal = Dialog, title = 'Asks', hint = 'Press ⌘⇧E on any page to ask for a change.' }: {
   api: FeedbackApi;
   /** Whether the list is open, from the app's own menu item, and how it closes. */
   listing: boolean; onListing: (open: boolean) => void;
+  /** Called once a request from the editor has gone, so the app can count it. */
+  onSent?: () => void;
   Modal?: ComponentType<ModalProps>;
   /** What the list is called, and what it says before there are any. */
   title?: string; hint?: string;
@@ -85,7 +87,7 @@ function Loop({ api, listing, onListing, Modal = Dialog, title = 'Asks', hint = 
   if (!enabled) return null;
   return (
     <>
-      {shot && <Editor api={api} shot={shot.canvas} screen={shot.screen} onClose={() => setShot(undefined)} onSent={() => { setShot(undefined); setSent(true); }} />}
+      {shot && <Editor api={api} shot={shot.canvas} screen={shot.screen} onClose={() => setShot(undefined)} onSent={() => { setShot(undefined); setSent(true); onSent?.(); }} />}
       {sent && <button className="change-request-sent" role="status" data-change-request onClick={() => { setSent(false); onListing(true); }}>Sent</button>}
       {listing && <Requests api={api} Modal={Modal} title={title} hint={hint} onClose={() => onListing(false)} />}
     </>
@@ -356,7 +358,7 @@ function Dialog({ title, onClose, children }: ModalProps) {
  * The editor and list, sending to Familiar with the key and person `Signals.init` was given:
  *
  *   Signals.init({ key: "fpk_…" });
- *   <SignalsEditor from={user?.name} listing={open} onListing={setOpen} />
+ *   <SignalsEditor from={user?.name} listing={open} onListing={setOpen} onSent={() => track('change_request_sent')} />
  */
 export function SignalsEditor({ from, host = DEFAULT_APP_HOST, ...props }: Omit<Parameters<typeof Loop>[0], 'api'> & {
   /** Their name, when the app knows it: shown to the owner, never trusted. */

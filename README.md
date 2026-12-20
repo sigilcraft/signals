@@ -68,6 +68,8 @@ import "@sigilcraft/signals/style.css";
 <SignalsEditor from={user?.name} listing={open} onListing={setOpen} />
 ```
 
+`onSent` (on both) is called once a request has gone, for counting them in your own analytics.
+
 `listing` opens their list of requests, with where each stands and what the agent said. Each person sees only their own: what they sent from this install, or from anywhere once they sign in with Familiar. You see everyone's. Put it behind a menu item.
 
 ## Who gets a fix right away

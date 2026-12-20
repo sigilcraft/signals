@@ -1,6 +1,6 @@
 {
   "name": "@sigilcraft/signals",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Feedback and errors from any app, straight to Familiar: one call, a drawing editor for the web, merged with what's already being fixed.",
   "license": "MIT",
   "type": "module",

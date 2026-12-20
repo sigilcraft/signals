@@ -18,6 +18,8 @@ import UIKit
   /// The app's name, for the list before there are any asks.
   @ObservationIgnored public private(set) var appName = "the app"
   @ObservationIgnored public private(set) var style = FeedbackStyle()
+  /// Called once a request from the editor has gone, so the app can count it.
+  @ObservationIgnored public var onSent: (@MainActor () -> Void)?
   public private(set) var enabled = false
   public private(set) var sent: [Sent] = []
   /// Whether the list has come back once, so an empty one isn't shown while it loads.
@@ -243,6 +245,7 @@ import UIKit
     guard (response as? HTTPURLResponse)?.statusCode == 200, let upload = try? JSONDecoder().decode(Upload.self, from: body)
     else { throw FeedbackError(message: "The screenshot didn’t upload. Try again.") }
     let _: Ignored? = try await mutation("send", Self.sendArgs(note: note, storageId: upload.storageId, screen: screen))
+    onSent?()
     await load()
   }
 
