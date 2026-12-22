@@ -70,6 +70,15 @@ import "@sigilcraft/signals/style.css";
 
 `onSent` (on both) is called once a request has gone, for counting them in your own analytics.
 
+It looks like Familiar out of the box: fine shades of white, hairlines, soft shadows and a black send button, in light and dark on iPhone, set in Söhne when your app has it and the system font otherwise. To match your own app instead, pass a `FeedbackStyle` in Swift, or set the `--fl-*` variables at the top of `style.css` on the web.
+
+On iPhone, people can talk instead of typing: the mic in the field writes what they say as they say it, heard on the phone itself. It shows once your app's Info.plist says why it listens:
+
+| Key | Needed for |
+|---|---|
+| `NSMicrophoneUsageDescription` | Every iPhone |
+| `NSSpeechRecognitionUsageDescription` | iPhones before iOS 26 |
+
 `listing` opens their list of requests, with where each stands and what the agent said. Each person sees only their own: what they sent from this install, or from anywhere once they sign in with Familiar. You see everyone's. Put it behind a menu item.
 
 ## Who gets a fix right away

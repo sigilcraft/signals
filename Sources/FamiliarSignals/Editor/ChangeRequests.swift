@@ -261,7 +261,7 @@ import UIKit
   }
 }
 
-/// A quiet chip floating above the tab bar: word that an ask went.
+/// A quiet chip floating above the tab bar: word that an ask went, like Familiar's toasts.
 /// It slides up as it arrives and back down as it goes.
 private struct FloatingChip<Content: View>: View {
   private var style: FeedbackStyle { ChangeRequests.shared.style }
@@ -272,9 +272,10 @@ private struct FloatingChip<Content: View>: View {
   @State private var here = false
   @State private var drag: CGFloat = 0
   var body: some View {
-    content(leave).font(.footnote).foregroundStyle(style.ink).frame(height: 36)
-      .background(style.surface, in: Capsule()).overlay(Capsule().strokeBorder(style.line, lineWidth: 1))
-      .shadow(color: style.ink.opacity(0.04), radius: 4, y: 1)
+    content(leave).font(style.type(16)).foregroundStyle(style.ink).frame(height: 44)
+      .background(style.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+      .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(style.line, lineWidth: 1))
+      .agua(shadow: true)
       .offset(y: (here ? 0 : 14) + max(0, drag)).opacity(here ? 1 - min(1, max(0, drag) / 40) : 0)
       .gesture(DragGesture(minimumDistance: 6).onChanged { drag = $0.translation.height }.onEnded { value in
         if value.translation.height > 16 || value.predictedEndTranslation.height > 40 { leave() } else { withAnimation(FeedbackStyle.settle) { drag = 0 } }
@@ -305,12 +306,14 @@ private struct SentChip: View {
       let shown = 2.0
     #endif
     FloatingChip(shown: shown, close: close) { _ in
-      HStack(spacing: 8) {
-        Image(systemName: "checkmark").font(.system(size: 11)).foregroundStyle(style.success)
+      HStack(spacing: 10) {
+        Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(style.surface)
+          .frame(width: 20, height: 20).background(style.accent, in: Circle())
         Text("Sent")
-      }.padding(.horizontal, 16)
-    }
+      }.padding(.leading, 12).padding(.trailing, 16)
+    }.sensoryFeedback(.success, trigger: arrived).onAppear { arrived = true }
   }
+  @State private var arrived = false
 }
 
 /// The screenshot to draw on, nearly the whole screen, and what should change, in a bar like a message's.
@@ -330,12 +333,11 @@ struct RequestEditor: View {
   /// Whether a stroke has started, which puts the hint away for good.
   @State private var drew = false
   @FocusState private var typing: Bool
-  private var ready: Bool { !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !sending }
 
   var body: some View {
     VStack(spacing: 0) {
-      // Glyphs sit on the 20pt margin; their 44pt targets reach past it.
-      controls.padding(.horizontal, 7).padding(.bottom, 8)
+      // Glyphs sit on the 20pt margin; their 40pt targets reach past it.
+      controls.padding(.horizontal, 10).padding(.bottom, 8)
       GeometryReader { g in
         // Drawn on at the screenshot's own size and scaled to fit, so strokes stay put when the keyboard shrinks it.
         let size = screenshot.size
@@ -352,9 +354,12 @@ struct RequestEditor: View {
           .frame(width: size.width * scale, height: size.height * scale)
           .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
           .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(style.line, lineWidth: 1))
+          .agua(shadow: true)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-      }.padding(.horizontal, 20).padding(.bottom, 12)
-      compose
+      }.padding(.horizontal, 28).padding(.top, 4).padding(.bottom, 16)
+      ComposeBar(placeholder: "What should change?", text: $note, sending: sending, problem: problem, typing: $typing) {
+        Task { await send() }
+      }.padding(.horizontal, 16).padding(.bottom, 8)
     }.background(style.wash.ignoresSafeArea()).foregroundStyle(style.ink).tint(style.accent)
       .onAppear { typing = false }
   }
@@ -362,51 +367,24 @@ struct RequestEditor: View {
   /// Cancel and your asks at the left; undo and clear, dim until there's something drawn, at the right; a hint between,
   /// until there's a stroke.
   private var controls: some View {
-    HStack(spacing: 0) {
-      icon("xmark", "Cancel", action: close)
-      icon("tray", "Your asks", action: list)
+    HStack(spacing: 4) {
+      IconButton(symbol: "xmark", label: "Cancel", action: close)
+      IconButton(symbol: "tray", label: "Your asks", action: list)
       Spacer()
       Group {
-        icon("arrow.uturn.backward", "Undo") { drawing = PKDrawing(strokes: drawing.strokes.dropLast()) }
-        icon("eraser", "Clear") { drawing = PKDrawing() }
-      }.opacity(drawing.strokes.isEmpty ? 0.3 : 1).disabled(drawing.strokes.isEmpty)
+        IconButton(symbol: "arrow.uturn.backward", label: "Undo") { drawing = PKDrawing(strokes: drawing.strokes.dropLast()) }
+        IconButton(symbol: "eraser", label: "Clear") { drawing = PKDrawing() }
+      }.opacity(drawing.strokes.isEmpty ? 0.45 : 1).disabled(drawing.strokes.isEmpty)
     }.overlay {
       if !drew {
-        Text("Draw to point at it").font(.footnote).foregroundStyle(style.muted)
+        Text("Draw to point at it").font(style.type(14)).foregroundStyle(style.muted)
           .allowsHitTesting(false).transition(.opacity)
       }
     }
   }
 
-  private func icon(_ name: String, _ label: String, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Image(systemName: name).font(.system(size: 16, weight: .light)).foregroundStyle(style.ink)
-        .frame(width: 44, height: 44).contentShape(Rectangle())
-    }.buttonStyle(PressStyle(scale: 0.9)).accessibilityLabel(label)
-  }
-
-  /// One growing field with the send button inside it, which stays above the keyboard.
-  private var compose: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      if let problem { Text(problem).font(.footnote).foregroundStyle(style.danger).padding(.horizontal, 12) }
-      HStack(alignment: .bottom, spacing: 0) {
-        TextField("What should change?", text: $note, axis: .vertical).font(.subheadline).lineLimit(1...5).focused($typing)
-          .padding(.leading, 12).padding(.vertical, 12)
-        Button {
-          Task { await send() }
-        } label: {
-          ZStack {
-            Circle().fill(style.accent)
-            if sending { ProgressView().tint(style.surface).controlSize(.small) }
-            else { Image(systemName: "arrow.up").font(.system(size: 13, weight: .semibold)).foregroundStyle(style.surface) }
-          }.frame(width: 28, height: 28).opacity(ready || sending ? 1 : 0.3)
-        }.buttonStyle(PressStyle(scale: 0.9)).disabled(!ready).accessibilityLabel("Send").padding(8)
-      }.background(style.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(style.line, lineWidth: 1))
-    }.padding(.horizontal, 20).padding(.bottom, 8)
-  }
-
   private func send() async {
+    guard !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !sending else { return }
     sending = true
     problem = nil
     do {
@@ -485,6 +463,7 @@ public struct ChangeRequestsView: View {
     }.listStyle(.plain).listSectionSpacing(0).scrollContentBackground(.hidden).environment(\.defaultMinListHeaderHeight, 0)
       .overlay { if requests.loaded && sent.isEmpty { empty } }
       .background(style.paper).navigationTitle("Asks").navigationBarTitleDisplayMode(.inline)
+      .toolbarBackground(style.paper, for: .navigationBar)
       .toolbar(.visible, for: .navigationBar)
       .navigationDestination(item: $open) { ChangeRequestDetail(id: $0.id, fallback: $0) }
       .task { await requests.load() }
@@ -494,7 +473,7 @@ public struct ChangeRequestsView: View {
   private func section(_ title: String, _ rows: [ChangeRequests.Sent], top: CGFloat) -> some View {
     Section {
       ForEach(rows) { request in
-        Button { open = request } label: { ChangeRequestRow(request: request) }.buttonStyle(PressStyle(scale: 0.99))
+        Button { open = request } label: { ChangeRequestRow(request: request) }.buttonStyle(PressStyle(scale: 0.992))
           .listRowBackground(style.paper).listRowSeparatorTint(style.line)
           .listRowSeparator(.hidden, edges: request.id == rows.first?.id ? .top : [])
           .listRowSeparator(.hidden, edges: request.id == rows.last?.id ? .bottom : [])
@@ -507,16 +486,16 @@ public struct ChangeRequestsView: View {
           }
       }
     } header: {
-      Text(title).font(.footnote).foregroundStyle(style.muted).textCase(nil)
+      Text(title).font(style.type(14)).foregroundStyle(style.muted).textCase(nil)
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, top).padding(.bottom, 2)
         .background(style.paper).listRowInsets(EdgeInsets())
     }
   }
 
   private var empty: some View {
-    VStack(spacing: 6) {
-      Text("No asks yet").font(.subheadline).foregroundStyle(style.ink)
-      Text("Take a screenshot in \(requests.appName) to ask for a change.").font(.footnote).foregroundStyle(style.muted)
+    VStack(spacing: 4) {
+      Text("No asks yet").font(style.type(16, bold: true)).foregroundStyle(style.ink)
+      Text("Take a screenshot in \(requests.appName) to ask for a change.").font(style.type(14)).foregroundStyle(style.muted)
     }.multilineTextAlignment(.center).padding(.horizontal, 40)
   }
 
@@ -556,13 +535,13 @@ private struct ChangeRequestRow: View {
   var body: some View {
     HStack(spacing: 14) {
       ChangeRequestShot(image: request.image).frame(width: 40, height: 64)
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(style.line, lineWidth: 1))
-      VStack(alignment: .leading, spacing: 4) {
-        Text(request.note).font(.subheadline).foregroundStyle(style.ink).lineLimit(1)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(style.line, lineWidth: 1))
+      VStack(alignment: .leading, spacing: 2) {
+        Text(request.note).font(style.type(16)).foregroundStyle(style.ink).lineLimit(1)
         ChangeRequestStatus(request: request)
       }.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-    }.padding(.vertical, 6).frame(maxWidth: .infinity, minHeight: 76, alignment: .leading).contentShape(Rectangle())
+    }.padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 80, alignment: .leading).contentShape(Rectangle())
   }
 }
 
@@ -574,9 +553,8 @@ private struct ChangeRequestStatus: View {
     HStack(spacing: 6) {
       Circle().fill(ChangeRequestsView.color(request.status)).frame(width: 6, height: 6)
       Text(ChangeRequestsView.label(request.status))
-      Text("·")
       Text(Date(timeIntervalSince1970: request.at / 1000), format: .relative(presentation: .named))
-    }.font(.caption).foregroundStyle(style.muted).lineLimit(1)
+    }.font(style.type(14)).foregroundStyle(style.muted).lineLimit(1)
   }
 }
 
@@ -588,7 +566,7 @@ private struct ChangeRequestShot: View {
     ZStack(alignment: .top) {
       style.wash
       if image == nil {
-        Image(systemName: "text.bubble").font(.system(size: 15, weight: .light)).foregroundStyle(style.muted)
+        Image(systemName: "text.bubble").font(.system(size: 15)).foregroundStyle(style.muted)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       if let url = image.flatMap(URL.init(string:)) {
@@ -622,16 +600,17 @@ private struct ChangeRequestDetail: View {
         if request.image != nil {
           ChangeRequestShot(image: request.image).aspectRatio(request.aspect ?? 1206 / 2622, contentMode: .fit)
             .frame(maxWidth: .infinity, maxHeight: 360)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(style.line, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(style.line, lineWidth: 1))
+            .agua(shadow: false)
             .frame(maxWidth: .infinity)
         }
-        Text(request.note).font(.body).foregroundStyle(style.ink).padding(.top, request.image != nil ? 28 : 8)
+        Text(request.note).font(style.type(20)).foregroundStyle(style.ink).padding(.top, request.image != nil ? 28 : 8)
         ChangeRequestStatus(request: request).padding(.top, 8)
         ForEach(Array(thread.enumerated()), id: \.offset) { _, message in
-          VStack(alignment: .leading, spacing: 6) {
-            Text(message.from == "claude" ? "Agent" : "You").font(.footnote).foregroundStyle(style.muted)
-            Text(message.text).font(.subheadline).foregroundStyle(style.ink)
+          VStack(alignment: .leading, spacing: 4) {
+            Text(message.from == "claude" ? "Agent" : "You").font(style.type(14, bold: true)).foregroundStyle(style.muted)
+            Text(message.text).font(style.type(16)).foregroundStyle(style.ink)
           }.padding(.top, 24)
         }
       }.textSelection(.enabled).padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 40)
@@ -639,47 +618,31 @@ private struct ChangeRequestDetail: View {
       .safeAreaInset(edge: .bottom) {
         if answerable {
           ComposeField(placeholder: request.status == "failed" ? "Tell the agent more to try again" : "Answer the agent") { try await requests.answer(id, $0) }
-            .padding(.horizontal, 20).padding(.vertical, 8).background(style.paper)
+            .padding(.horizontal, 16).padding(.vertical, 8).background(style.paper)
         }
       }
       .background(style.paper).navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
-      .tint(style.accent)
+      .toolbarBackground(style.paper, for: .navigationBar).tint(style.accent)
   }
 }
 
-/// One growing field with the send button inside it, as in the editor; it clears once what was written has gone.
+/// The answer field, as in the editor; it clears once what was written has gone.
 private struct ComposeField: View {
-  private var style: FeedbackStyle { ChangeRequests.shared.style }
   let placeholder: String
   let send: (String) async throws -> Void
   @State private var draft = ""
   @State private var sending = false
   @State private var problem: String?
   @FocusState private var typing: Bool
-  private var ready: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !sending }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      if let problem { Text(problem).font(.footnote).foregroundStyle(style.danger).padding(.horizontal, 12) }
-      HStack(alignment: .bottom, spacing: 0) {
-        TextField(placeholder, text: $draft, axis: .vertical)
-          .font(.subheadline).lineLimit(1...5).focused($typing).padding(.leading, 12).padding(.vertical, 12)
-        Button {
-          Task { await submit() }
-        } label: {
-          ZStack {
-            Circle().fill(style.accent)
-            if sending { ProgressView().tint(style.surface).controlSize(.small) }
-            else { Image(systemName: "arrow.up").font(.system(size: 13, weight: .semibold)).foregroundStyle(style.surface) }
-          }.frame(width: 28, height: 28).opacity(ready || sending ? 1 : 0.3)
-        }.buttonStyle(PressStyle(scale: 0.9)).disabled(!ready).accessibilityLabel("Send").padding(8)
-      }.background(style.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(style.line, lineWidth: 1))
+    ComposeBar(placeholder: placeholder, text: $draft, sending: sending, problem: problem, typing: $typing) {
+      Task { await submit() }
     }
   }
 
   private func submit() async {
-    guard ready else { return }
+    guard !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !sending else { return }
     sending = true
     problem = nil
     do {
@@ -690,6 +653,137 @@ private struct ComposeField: View {
       problem = error.localizedDescription
     }
     sending = false
+  }
+}
+
+/// Familiar's composer: one growing field in a white pill with a hairline and a soft shadow, the mic and the black send
+/// button inside it at the right. The send button shows once there's something to send. While listening, a red
+/// waveform runs along the bottom with the stop button, under what's been said so far.
+struct ComposeBar: View {
+  private var style: FeedbackStyle { ChangeRequests.shared.style }
+  let placeholder: String
+  @Binding var text: String
+  let sending: Bool
+  let problem: String?
+  var typing: FocusState<Bool>.Binding
+  let send: () -> Void
+  @State private var voice = Dictation()
+  private let speaks = Dictation.available
+  private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      if let problem { Text(problem).font(style.type(14)).foregroundStyle(style.danger).padding(.horizontal, 16) }
+      VStack(spacing: 0) {
+        if !voice.listening || !empty { field }
+        if voice.listening {
+          HStack(spacing: 0) {
+            Waveform(levels: voice.levels, color: style.danger).frame(height: 40).padding(.leading, 12).padding(.trailing, 8)
+            MicButton(listening: true) { voice.stop() }
+          }.transition(.opacity)
+        }
+      }.padding(4).frame(minHeight: 50)
+        .background(style.surface, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).strokeBorder(style.line, lineWidth: 1))
+        .agua(shadow: false)
+        .animation(FeedbackStyle.motion(FeedbackStyle.settle), value: voice.listening)
+        .animation(FeedbackStyle.motion(.easeOut(duration: 0.14)), value: empty)
+    }.onDisappear { voice.cancel() }
+      .alert("Microphone access needed", isPresented: $voice.denied) {
+        Button("Cancel", role: .cancel) {}
+        Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
+      } message: {
+        Text("Allow the microphone and speech recognition in Settings to talk instead of typing.")
+      }
+  }
+
+  private var field: some View {
+    HStack(alignment: .bottom, spacing: 4) {
+      TextField(voice.listening ? "Listening…" : placeholder, text: $text, axis: .vertical)
+        .font(style.type(16)).lineLimit(1...6).focused(typing).tint(style.ink)
+        .padding(.leading, 12).padding(.vertical, 9).frame(minHeight: 40)
+      if speaks && !voice.listening && (empty || typing.wrappedValue) {
+        MicButton(listening: false) { voice.toggle($text, hints: [ChangeRequests.shared.appName]) }.transition(.opacity)
+      }
+      if (!empty && !voice.listening) || sending {
+        Button {
+          voice.cancel()
+          send()
+        } label: {
+          ZStack {
+            Circle().fill(style.accent)
+            if sending { ProgressView().tint(style.surface).controlSize(.small) }
+            else { Image(systemName: "arrow.up").font(.system(size: 17, weight: .semibold)).foregroundStyle(style.surface) }
+          }.frame(width: 40, height: 40)
+        }.buttonStyle(PressStyle(scale: 0.94)).disabled(sending).accessibilityLabel("Send")
+          .sensoryFeedback(.impact(weight: .light), trigger: sending) { _, now in now }
+          .transition(.opacity.combined(with: .scale(scale: 0.8)))
+      }
+    }
+  }
+}
+
+/// Quiet until listening; then a red stop square on a red tint, as in Familiar.
+private struct MicButton: View {
+  private var style: FeedbackStyle { ChangeRequests.shared.style }
+  let listening: Bool
+  let action: () -> Void
+  var body: some View {
+    Button(action: action) {
+      ZStack {
+        if listening {
+          Circle().fill(style.danger.opacity(0.11))
+          RoundedRectangle(cornerRadius: 3.5, style: .continuous).fill(style.danger).frame(width: 14, height: 14)
+        } else {
+          Image(systemName: "mic").font(.system(size: 18, weight: .regular)).foregroundStyle(style.ink)
+        }
+      }.frame(width: 40, height: 40).contentShape(Circle())
+    }.buttonStyle(PressStyle(scale: 0.94)).accessibilityLabel(listening ? "Stop listening" : "Talk")
+      .sensoryFeedback(.impact(weight: .light), trigger: listening)
+  }
+}
+
+/// Loudness scrolling in from the right: quiet moments as faint dots, speech as red bars.
+private struct Waveform: View {
+  let levels: [Double]
+  let color: Color
+  var body: some View {
+    Canvas { context, size in
+      let (width, gap, low, high): (CGFloat, CGFloat, CGFloat, CGFloat) = (2.5, 3, 4, 28)
+      let count = min(levels.count, Int((size.width + gap) / (width + gap)))
+      for (i, level) in levels.suffix(count).enumerated() {
+        let loud = level > 0.08
+        let height = loud ? (low + level * (high - low)).rounded() : low
+        let x = size.width - CGFloat(count - i) * (width + gap) + gap
+        let bar = CGRect(x: x, y: (size.height - height) / 2, width: width, height: height)
+        context.fill(Capsule().path(in: bar), with: .color(color.opacity(loud ? 1 : 0.35)))
+      }
+    }.accessibilityHidden(true)
+  }
+}
+
+/// A glyph on a 40pt circle that shades as it's pressed, like Familiar's quiet buttons.
+private struct IconButton: View {
+  private var style: FeedbackStyle { ChangeRequests.shared.style }
+  let symbol: String
+  let label: String
+  let action: () -> Void
+  init(symbol: String, label: String, action: @escaping () -> Void) {
+    (self.symbol, self.label, self.action) = (symbol, label, action)
+  }
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: symbol).font(.system(size: 17, weight: .regular)).foregroundStyle(style.ink)
+        .frame(width: 40, height: 40).contentShape(Circle())
+    }.buttonStyle(Shade()).accessibilityLabel(label)
+  }
+  private struct Shade: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+      configuration.label
+        .background(FeedbackStyle.Agua.hover.opacity(configuration.isPressed ? 1 : 0), in: Circle())
+        .scaleEffect(configuration.isPressed ? 0.94 : 1)
+        .animation(FeedbackStyle.motion(FeedbackStyle.press), value: configuration.isPressed)
+    }
   }
 }
 #endif
