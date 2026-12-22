@@ -408,7 +408,7 @@ struct RequestEditor: View {
   }
 }
 
-/// Drawing with a finger in a warm red that shows on light and dark alike, over the screenshot.
+/// Drawing with a finger in Familiar's red, which shows on light and dark alike, over the screenshot.
 private struct Sketch: UIViewRepresentable {
   @Binding var drawing: PKDrawing
   /// Called as a stroke starts, so drawing puts the keyboard away.
@@ -416,7 +416,7 @@ private struct Sketch: UIViewRepresentable {
   func makeUIView(context: Context) -> PKCanvasView {
     let view = PKCanvasView()
     view.drawingPolicy = .anyInput
-    view.tool = PKInkingTool(.pen, color: UIColor(red: 0.91, green: 0.27, blue: 0.16, alpha: 1), width: 13)
+    view.tool = PKInkingTool(.pen, color: UIColor(displayP3Red: 0.90, green: 0.14, blue: 0.17, alpha: 1), width: 13)
     view.backgroundColor = .clear
     view.isOpaque = false
     view.overrideUserInterfaceStyle = .light

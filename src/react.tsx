@@ -37,7 +37,8 @@ export type Context = { screen?: string; device?: string; system?: string; platf
 /** A dialog for the list; the app can pass its own, to match its other dialogs. */
 export type ModalProps = { title: string; onClose: () => void; children: ReactNode };
 
-const INK = 'rgb(232, 69, 41)';
+/** The pen: Familiar's red, which shows on light and dark pages alike. */
+const INK = '#ff2b2b';
 /** One pixel of nothing, for an image the page can't copy (another site's, without CORS), so the capture still works. */
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 type Stroke = [number, number][];
