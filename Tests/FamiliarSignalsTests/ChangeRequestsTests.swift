@@ -57,6 +57,21 @@ final class ChangeRequestsTests: XCTestCase {
     let context = try XCTUnwrap(body["context"] as? [String: Any])
     XCTAssertNil(context["screen"])
     XCTAssertEqual(context["via"] as? String, "the feedback form")
+    XCTAssertNil(context["state"])
+  }
+
+  /// What the app says of its state goes as `context.state`, trimmed and kept to 2000 characters, and none goes when
+  /// it says nothing.
+  @MainActor func testStateGoesInTheContext() throws {
+    func context(_ state: String?) throws -> [String: Any] {
+      let args = ChangeRequests.sendArgs(note: "x", storageId: "s1", screen: "Recipes", state: state)
+      let body = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(args)) as? [String: Any])
+      return try XCTUnwrap(body["context"] as? [String: Any])
+    }
+    XCTAssertEqual(try context("  blur: 12pt, sheet open \n")["state"] as? String, "blur: 12pt, sheet open")
+    XCTAssertEqual((try context(String(repeating: "a", count: 5000))["state"] as? String)?.count, 2000)
+    for state in [nil, "", " \n "] { XCTAssertNil(try context(state)["state"], String(describing: state)) }
+    XCTAssertEqual(try context(nil)["screen"] as? String, "Recipes")
   }
 }
 #endif

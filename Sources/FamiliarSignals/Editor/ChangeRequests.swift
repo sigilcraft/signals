@@ -20,6 +20,9 @@ import UIKit
   @ObservationIgnored public private(set) var style = FeedbackStyle()
   /// Called once a request from the editor has gone, so the app can count it.
   @ObservationIgnored public var onSent: (@MainActor () -> Void)?
+  /// A note about the app's own state, for the agent: read once when the screenshot is taken, so it describes that
+  /// moment, and sent with the request as `context.state`, up to 2000 characters. Nil or empty sends none.
+  @ObservationIgnored public var state: (@MainActor () -> String?)?
   public private(set) var enabled = false
   public private(set) var sent: [Sent] = []
   /// Whether the list has come back once, so an empty one isn't shown while it loads.
@@ -139,7 +142,7 @@ import UIKit
     let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
       window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
     }
-    draft(image, screen: Self.screen(window), over: window)
+    draft(image, screen: Self.screen(window), state: state?(), over: window)
   }
 
   /// What's presented from a controller, outermost first, up to what's on top.
@@ -195,12 +198,12 @@ import UIKit
   }
 
   /// Opens the editor over whatever is showing, sheets included.
-  private func draft(_ image: UIImage, screen: String, over window: UIWindow) {
+  private func draft(_ image: UIImage, screen: String, state: String?, over window: UIWindow) {
     guard let top = window.rootViewController.flatMap({ Self.presented(from: $0).last }) else { return }
     var host: UIViewController?
     // Word that it went waits until the editor is gone, so the tab bar it sits above is back in the window.
     let editor = RequestEditor(
-      screenshot: image, screen: screen, close: { host?.dismiss(animated: true) },
+      screenshot: image, screen: screen, state: state, close: { host?.dismiss(animated: true) },
       sent: { host?.dismiss(animated: true) { ChangeRequests.shared.confirmSent() } },
       list: { [weak window] in if let window { ChangeRequests.shared.showList(over: window) } })
     host = EditorHost(rootView: editor)
@@ -229,11 +232,11 @@ import UIKit
 
   // MARK: Sending
 
-  struct Context: Encodable { var screen: String?; var version: String?; var device: String; var system: String; var via: String? }
+  struct Context: Encodable { var screen: String?; var version: String?; var device: String; var system: String; var via: String?; var state: String? }
   struct SendArgs: Encodable { var note: String; var storageId: String?; var context: Context; var from: String? }
 
   /// A drawn-on screenshot and what to change, from the editor.
-  public func send(_ image: UIImage, note: String, screen: String) async throws {
+  public func send(_ image: UIImage, note: String, screen: String, state: String? = nil) async throws {
     struct Upload: Decodable { var storageId: String }
     guard let data = image.jpegData(compressionQuality: 0.8) else { throw FeedbackError(message: "Couldn’t save the screenshot.") }
     let address: String = try await mutation("uploadURL")
@@ -244,18 +247,20 @@ import UIKit
     let (body, response) = try await Network.upload(for: request, from: data)
     guard (response as? HTTPURLResponse)?.statusCode == 200, let upload = try? JSONDecoder().decode(Upload.self, from: body)
     else { throw FeedbackError(message: "The screenshot didn’t upload. Try again.") }
-    let _: Ignored? = try await mutation("send", Self.sendArgs(note: note, storageId: upload.storageId, screen: screen))
+    let _: Ignored? = try await mutation("send", Self.sendArgs(note: note, storageId: upload.storageId, screen: screen, state: state))
     onSent?()
     await load()
   }
 
-  /// What `send` carries: the note, the screenshot if there is one, who said it, and where it was sent from.
-  static func sendArgs(note: String, storageId: String?, screen: String, from: String? = nil, via: String? = nil) -> SendArgs {
+  /// What `send` carries: the note, the screenshot if there is one, who said it, where it was sent from, and what the
+  /// app said of its state.
+  static func sendArgs(note: String, storageId: String?, screen: String, from: String? = nil, via: String? = nil, state: String? = nil) -> SendArgs {
     let info = Bundle.main.infoDictionary
     let version = (info?["CFBundleShortVersionString"] as? String).map { "\($0) (\(info?["CFBundleVersion"] as? String ?? "?"))" }
     let context = Context(
       screen: screen.isEmpty ? nil : screen, version: version, device: UIDevice.current.model,
-      system: "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)", via: via?.isEmpty == false ? via : nil)
+      system: "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)", via: via?.isEmpty == false ? via : nil,
+      state: state.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2000)) }.flatMap { $0.isEmpty ? nil : $0 })
     let who = from?.trimmingCharacters(in: .whitespacesAndNewlines)
     return SendArgs(note: note, storageId: storageId, context: context, from: who?.isEmpty == false ? who : nil)
   }
@@ -321,6 +326,8 @@ struct RequestEditor: View {
   private var style: FeedbackStyle { ChangeRequests.shared.style }
   let screenshot: UIImage
   let screen: String
+  /// What the app said of its state when the screenshot was taken.
+  let state: String?
   let close: () -> Void
   /// Closes it once the ask has gone.
   let sent: () -> Void
@@ -388,7 +395,7 @@ struct RequestEditor: View {
     sending = true
     problem = nil
     do {
-      try await ChangeRequests.shared.send(composite(), note: note, screen: screen)
+      try await ChangeRequests.shared.send(composite(), note: note, screen: screen, state: state)
       sent()
     } catch {
       problem = error.localizedDescription

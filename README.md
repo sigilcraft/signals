@@ -70,6 +70,8 @@ import "@sigilcraft/signals/style.css";
 
 `onSent` (on both) is called once a request has gone, for counting them in your own analytics.
 
+On iPhone, `ChangeRequests.shared.state` can return a note about your app's own state. It's read once when the screenshot is taken and goes with the request as `context.state`, up to 2000 characters; nil or empty sends none.
+
 It looks like Familiar out of the box: fine shades of white, hairlines, soft shadows and a black send button, in light and dark on iPhone, set in Söhne when your app has it and the system font otherwise. To match your own app instead, pass a `FeedbackStyle` in Swift, or set the `--fl-*` variables at the top of `style.css` on the web.
 
 On iPhone, people can talk instead of typing: the mic in the field writes what they say as they say it, heard on the phone itself. It shows once your app's Info.plist says why it listens:
