@@ -4,9 +4,6 @@ import UIKit
 #elseif canImport(AppKit)
 import AppKit
 #endif
-#if canImport(AuthenticationServices)
-import AuthenticationServices
-#endif
 
 /// Signals: feedback and errors from any app, straight to Familiar.
 ///
@@ -69,8 +66,8 @@ public enum Signals {
     var install: String?
   }
 
-  /// This install's id, made once and kept: the request list shows each person what they sent from here, and (signed in
-  /// with Familiar) from anywhere. Nobody else's.
+  /// This install's id, made once and kept: the request list shows each person what they sent from here, and (with a
+  /// person token) from anywhere. Nobody else's.
   public static let install: String = {
     let defaults = UserDefaults.standard
     let name = "familiar.signals.install"
@@ -125,55 +122,18 @@ public enum Signals {
     Task { await core.step(text, kind: kind) }
   }
 
-  /// Who's using the app, as Familiar knows them: the token Sign in with Familiar gave, or one your backend got for
-  /// them. The owner's list of people then decides whether what they send runs right away. Nil signs out.
+  /// Who's using the app, as Familiar knows them: a person token your server got for them (POST /v1/signals/person with
+  /// the secret key). The owner's list of people then decides whether what they send runs right away. Nil signs out.
   public static func setPerson(_ token: String?) {
     Keychain.set(token)
     Task { await core.setPerson(token) }
   }
 
-  /// Whether someone is signed in with Familiar on this device.
+  /// Whether a person token is kept on this device.
   public static var signedIn: Bool { Keychain.get() != nil }
-
-  #if canImport(AuthenticationServices) && !os(watchOS)
-  /// Sign in with Familiar: Google confirms who they are, and nothing else is shared. `returnScheme` is your app's URL
-  /// scheme (`ombu`), which the project must list as a return address. Returns their email.
-  @MainActor
-  public static func signIn(returnScheme: String) async throws -> String {
-    guard let key = await core.key, let host = await core.host else { throw SignalsError.notStarted }
-    var c = URLComponents(url: host.appendingPathComponent("v1/signals/signin"), resolvingAgainstBaseURL: false)!
-    let state = UUID().uuidString
-    c.queryItems = [.init(name: "key", value: key), .init(name: "return", value: "\(returnScheme)://signals"), .init(name: "state", value: state)]
-    let back: URL = try await withCheckedThrowingContinuation { done in
-      let session = ASWebAuthenticationSession(url: c.url!, callbackURLScheme: returnScheme) { url, error in
-        if let url { done.resume(returning: url) } else { done.resume(throwing: error ?? SignalsError.cancelled) }
-      }
-      session.presentationContextProvider = Presenter.shared
-      session.prefersEphemeralWebBrowserSession = false
-      session.start()
-    }
-    let q = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems ?? []
-    func value(_ n: String) -> String? { q.first { $0.name == n }?.value }
-    guard value("state") == state else { throw SignalsError.signIn("This sign in wasn't started here") }
-    guard let token = value("token") else { throw SignalsError.signIn(value("error") ?? "Sign in didn't finish") }
-    setPerson(token)
-    return value("email") ?? ""
-  }
-  #endif
 
   /// Sends whatever is still waiting.
   public static func flush() async { await core.flush() }
-
-  public enum SignalsError: LocalizedError {
-    case notStarted, cancelled, signIn(String)
-    public var errorDescription: String? {
-      switch self {
-      case .notStarted: return "Signals.start wasn't called"
-      case .cancelled: return "Sign in was canceled"
-      case .signIn(let m): return m
-      }
-    }
-  }
 
   static let core = Core()
   /// The key `start` was given, at once (the core takes it a moment later).
@@ -366,17 +326,3 @@ enum Keychain {
     SecItemAdd(q as CFDictionary, nil)
   }
 }
-
-#if canImport(AuthenticationServices) && !os(watchOS)
-final class Presenter: NSObject, ASWebAuthenticationPresentationContextProviding {
-  static let shared = Presenter()
-  func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-    #if canImport(UIKit)
-    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    return scenes.flatMap(\.windows).first { $0.isKeyWindow } ?? ASPresentationAnchor()
-    #else
-    return NSApplication.shared.keyWindow ?? ASPresentationAnchor()
-    #endif
-  }
-}
-#endif

@@ -218,35 +218,15 @@ export class Signals {
   }
 
   /**
-   * Who's using the app, as Familiar knows them: the token from Sign in with Familiar, or one your own backend got
-   * for them. With it, the owner's list of people decides whether what they send runs right away. Null signs out.
+   * Who's using the app, as Familiar knows them: a person token your own server got for them (POST /v1/signals/person
+   * with the secret key). With it, the owner's list of people decides whether what they send runs right away. Null
+   * signs out.
    */
   async setPerson(token: string | null) {
     this.person = token;
     this.personListeners.forEach((l) => l(token));
     if (token) await this.storage.setItem(PERSON, token);
     else await this.storage.removeItem(PERSON);
-  }
-
-  /**
-   * Where to send someone to Sign in with Familiar. They come back to `returnTo` with `?token=…&email=…&state=…`;
-   * give that address to `finishSignIn`. `returnTo` must be on the project's list of return addresses (your app's
-   * scheme, like `ombu://signals`), or a loopback address for a command line tool.
-   */
-  signInUrl(returnTo: string, state?: string) {
-    const q = new URLSearchParams({ key: this.key, return: returnTo });
-    if (state) q.set("state", state);
-    return `${this.host}/v1/signals/signin?${q}`;
-  }
-
-  /** Keeps the person from the address Sign in with Familiar came back to. Returns who they are, or why not. */
-  async finishSignIn(url: string): Promise<{ email: string; state?: string } | { error: string; state?: string }> {
-    const q = new URL(url).searchParams;
-    const state = q.get("state") ?? undefined;
-    const token = q.get("token");
-    if (!token) return { error: q.get("error") ?? "No token", state };
-    await this.setPerson(token);
-    return { email: q.get("email") ?? "", state };
   }
 
   /** Sends uncaught errors and unhandled rejections by themselves. Returns a function that stops it. */
@@ -288,8 +268,8 @@ export class Signals {
   }
 
   /**
-   * This install's id, made once and kept: the request list shows each person what they sent from here, and (signed in
-   * with Familiar) from anywhere. Nobody else's.
+   * This install's id, made once and kept: the request list shows each person what they sent from here, and (with a
+   * person token) from anywhere. Nobody else's.
    */
   async install() {
     if (!this.installId) {

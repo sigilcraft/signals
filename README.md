@@ -81,22 +81,26 @@ On iPhone, people can talk instead of typing: the mic in the field writes what t
 | `NSMicrophoneUsageDescription` | Every iPhone |
 | `NSSpeechRecognitionUsageDescription` | iPhones before iOS 26 |
 
-`listing` opens their list of requests, with where each stands and what the agent said. Each person sees only their own: what they sent from this install, or from anywhere once they sign in with Familiar. You see everyone's. Put it behind a menu item.
+`listing` opens their list of requests, with where each stands and what the agent said. Each person sees only their own: what they sent from this install, or from anywhere once your app gives them a person token. You see everyone's. Put it behind a menu item.
 
 ## Who gets a fix right away
 
 You do, and anyone you add under **People** on the project's screen in Familiar. Everyone else's feedback waits for your OK.
 
-For Signals to know who someone is, they sign in with Familiar once:
+For Signals to know your own copy of the app is you, your server asks Familiar for a person token with the secret key, and hands it to that copy:
+
+```sh
+curl -X POST https://unique-minnow-651.convex.site/v1/signals/person \
+  -H "Authorization: Bearer fsk_…"
+# → { "token": "fpt_…" }
+```
 
 ```js
-location.href = signals.signInUrl("myapp://signals");
-// back in your app:
-await signals.finishSignIn(url);
+await signals.setPerson(token); // null forgets it
 ```
 
 ```swift
-try await Signals.signIn(returnScheme: "myapp")
+Signals.setPerson(token) // nil forgets it
 ```
 
 A name someone types is shown to you but never trusted.
@@ -134,7 +138,7 @@ curl https://unique-minnow-651.convex.site/v1/signals \
   "trail": [{ "at": 1765843200000, "kind": "action", "text": "Tapped Pay" }],
   "fingerprint": "your tracker's issue id",
   "links": { "replay": "https://…" },
-  "person": "fpt_… from Sign in with Familiar"
+  "person": "fpt_… from POST /v1/signals/person"
 }
 ```
 

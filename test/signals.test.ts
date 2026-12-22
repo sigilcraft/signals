@@ -110,17 +110,6 @@ describe("Signals", () => {
     expect(elsewhere).not.toBe(one);
   });
 
-  test("Sign in with Familiar: the address to go to, and the token from the way back", async () => {
-    const f = familiar();
-    const signals = make(f);
-    const url = new URL(signals.signInUrl("ombu://signals", "abc"));
-    expect(url.origin + url.pathname).toBe("https://familiar.test/v1/signals/signin");
-    expect(Object.fromEntries(url.searchParams)).toEqual({ key: "fpk_good", return: "ombu://signals", state: "abc" });
-    expect(await signals.finishSignIn("ombu://signals?token=fpt_owner&email=me%40example.com&state=abc")).toEqual({ email: "me@example.com", state: "abc" });
-    expect(await signals.finishSignIn("ombu://signals?error=denied&state=abc")).toEqual({ error: "denied", state: "abc" });
-    expect(await signals.feedback("Hi")).toMatchObject({ status: "working" });
-  });
-
   test("a wrong key is dropped, not kept for later", async () => {
     const f = familiar();
     const s = store();
