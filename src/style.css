@@ -1,49 +1,73 @@
-/* The Signals web editor and list. Set the --fl-* variables to the app's own colors; these are the defaults. */
-:where(:root){--fl-wash:#f2f2f7;--fl-ink:#1d1d1f;--fl-muted:#6e6e73;--fl-line:#e5e5ea;--fl-paper:#ffffff;--fl-surface:#ffffff;--fl-accent:#1d1d1f;--fl-danger:#d70015;--fl-hairline:#1d1d1f12;--fl-faint:#aeaeb2;--fl-working:#f56300;--fl-success:#248a3d;--fl-r-md:14px;--fl-r-full:999px;--fl-r-xs:6px;--fl-base:.22s;--fl-ease:cubic-bezier(.2,.8,.2,1)}
+/* The Signals web editor and list, in Familiar's look: fine shades of white, hairlines, soft shadows, a black send
+   button, Söhne when the page has it. Set the --fl-* variables to the app's own colors; these are the defaults. */
+:where(:root){--fl-font:"Sohne",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;--fl-wash:#f7f7f7;--fl-ink:#111111;--fl-muted:#5c5c5c;--fl-faint:#8f8f8f;--fl-line:rgba(0,0,0,.065);--fl-line-strong:rgba(0,0,0,.11);--fl-paper:#ffffff;--fl-surface:#ffffff;--fl-hover:#f0f0f0;--fl-pressed:#e8e8e8;--fl-accent:#141414;--fl-on-accent:#ffffff;--fl-danger:#ff2b2b;--fl-working:#0f6fff;--fl-success:#00b84c;--fl-focus:rgba(15,111,255,.44);--fl-backdrop:rgba(0,0,0,.16);--fl-shadow-sm:0 1px 2px rgba(0,0,0,.028),0 3px 10px -3px rgba(0,0,0,.045);--fl-shadow-md:0 1px 2px rgba(0,0,0,.025),0 6px 16px -4px rgba(0,0,0,.048),0 20px 44px -12px rgba(0,0,0,.068);--fl-shadow-lg:0 2px 6px rgba(0,0,0,.035),0 14px 34px -8px rgba(0,0,0,.085),0 34px 72px -18px rgba(0,0,0,.12);--fl-r-xs:8px;--fl-r-md:16px;--fl-r-list:22px;--fl-r-modal:28px;--fl-r-full:999px;--fl-base:.24s;--fl-fast:.14s;--fl-ease:cubic-bezier(.2,.8,.2,1)}
+@supports (color:color(display-p3 0 0 0)){:where(:root){--fl-danger:color(display-p3 .90 .14 .17);--fl-working:color(display-p3 .02 .45 1);--fl-success:color(display-p3 0 .80 .44)}}
 @keyframes fl-appear{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
-/* The change request editor (change-request.tsx): the page to draw on, framed on the wash, with the note below. */
-.change-request{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:12px 24px 20px;background:var(--fl-wash);color:var(--fl-ink);display:grid;grid-template-rows:auto 1fr auto;gap:12px}
+@keyframes fl-pop{from{opacity:0;scale:.8}to{opacity:1;scale:1}}
+.change-request,.change-request-dialog,.change-request-sent{font-family:var(--fl-font);-webkit-font-smoothing:antialiased;letter-spacing:0}
+.change-request :is(button,textarea),.change-request-dialog :is(button,textarea){font-family:inherit}
+/* Familiar's quiet buttons: a glyph on a 40px circle that shades under the pointer. Never a pointer cursor. */
+.change-request-icon{flex:none;width:40px;height:40px;border:0;border-radius:var(--fl-r-full);background:transparent;color:var(--fl-ink);display:grid;place-items:center;cursor:default;transition:background var(--fl-fast),scale var(--fl-fast),opacity var(--fl-fast)}
+.change-request-icon:hover:not(:disabled){background:var(--fl-hover)}
+.change-request-icon:active:not(:disabled){background:var(--fl-pressed);scale:.96}
+.change-request-icon:disabled{opacity:.45;cursor:not-allowed}
+:is(.change-request,.change-request-dialog,.change-request-sent) :is(button,textarea):focus-visible,.change-request-sent:focus-visible{outline:2px solid var(--fl-focus);outline-offset:2px}
+/* The change request editor: the page to draw on, framed on the wash, with the note below. */
+.change-request{position:fixed;inset:0;box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:12px 24px 24px;background:var(--fl-wash);color:var(--fl-ink);display:grid;grid-template-rows:auto 1fr auto;gap:16px}
 .change-request[open]{animation:fl-appear var(--fl-base) var(--fl-ease)}
 .change-request::backdrop{background:var(--fl-wash)}
 .change-request-controls{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:40px}
 .change-request-tools{display:flex;gap:4px}
-.change-request-hint{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;color:var(--fl-muted);pointer-events:none}
+.change-request-hint{position:absolute;left:50%;transform:translateX(-50%);font-size:14px;line-height:20px;color:var(--fl-muted);pointer-events:none}
 .change-request-page{min-height:0;display:flex;align-items:center;justify-content:center}
-.change-request-page canvas{max-width:100%;max-height:100%;border:1px solid var(--fl-line);border-radius:var(--fl-r-md);background:var(--fl-paper);cursor:crosshair;touch-action:none;box-shadow:0 1px 4px var(--fl-hairline)}
-.change-request-compose{width:min(640px,100%);margin:0 auto}
-.change-request-problem{margin:0 0 8px 12px;font-size:13px;color:var(--fl-danger)}
-.change-request-field{display:flex;align-items:flex-end;background:var(--fl-surface);border:1px solid var(--fl-line);border-radius:12px}
-.change-request-field textarea{flex:1;border:0;font-family:inherit;background:transparent;resize:none;padding:12px;font-size:15px;line-height:1.4;field-sizing:content;max-height:8lh;color:var(--fl-ink);outline:none}
-.change-request-send{flex:none;width:28px;height:28px;margin:8px;border:0;border-radius:var(--fl-r-full);background:var(--fl-accent);color:var(--fl-surface);display:grid;place-items:center;cursor:pointer}
-.change-request-send:disabled{opacity:.3}
-.change-request-sent{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);margin:0;padding:8px 16px;background:var(--fl-surface);border:1px solid var(--fl-line);border-radius:var(--fl-r-full);font-size:13px;box-shadow:0 1px 4px var(--fl-hairline);z-index:50;animation:fl-appear var(--fl-base) var(--fl-ease)}
+.change-request-page canvas{max-width:100%;max-height:100%;border:1px solid var(--fl-line);border-radius:var(--fl-r-md);background:var(--fl-paper);cursor:crosshair;touch-action:none;box-shadow:var(--fl-shadow-md)}
+.change-request-compose{width:min(680px,100%);margin:0 auto}
+.change-request-problem{margin:0 0 8px 16px;font-size:14px;line-height:20px;color:var(--fl-danger)}
+/* Familiar's composer: a white pill with a hairline and a soft shadow, the black send button inside at the right. */
+.change-request-field{display:flex;align-items:flex-end;gap:4px;min-height:50px;box-sizing:border-box;padding:4px;background:var(--fl-surface);border:1px solid var(--fl-line);border-radius:25px;box-shadow:var(--fl-shadow-sm)}
+.change-request-field textarea{flex:1;min-width:0;border:0;background:transparent;resize:none;margin:0;padding:8px 0 8px 12px;font-size:16px;line-height:24px;field-sizing:content;min-height:40px;max-height:7lh;box-sizing:border-box;color:var(--fl-ink);outline:none}
+.change-request-field textarea:focus-visible{outline:none}
+.change-request-field textarea::placeholder{color:var(--fl-faint)}
+.change-request-send{flex:none;width:40px;height:40px;border:0;border-radius:var(--fl-r-full);background:var(--fl-accent);color:var(--fl-on-accent);display:grid;place-items:center;cursor:default;animation:fl-pop var(--fl-fast) var(--fl-ease);transition:scale var(--fl-fast),opacity var(--fl-fast)}
+.change-request-send:active:not(:disabled){scale:.94}
+.change-request-send:disabled{opacity:.45;cursor:not-allowed}
+.change-request-send[hidden]{display:none}
+/* Word that it went, like Familiar's toasts. */
+.change-request-sent{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);margin:0;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;background:var(--fl-surface);color:var(--fl-ink);border:1px solid var(--fl-line);border-radius:20px;font-size:16px;line-height:24px;box-shadow:var(--fl-shadow-md);z-index:50;cursor:default;animation:fl-appear var(--fl-base) var(--fl-ease)}
+.change-request-sent i{width:20px;height:20px;border-radius:var(--fl-r-full);background:var(--fl-accent);color:var(--fl-on-accent);display:grid;place-items:center}
 /* Change requests, from the account menu: a list of what you sent, and one opened to what the agent and you said. */
-.change-requests{list-style:none;margin:8px 0 0;padding:0}
-.change-requests li+li{border-top:1px solid var(--fl-line)}
-.change-requests button{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;border:0;background:none;text-align:left;cursor:pointer;color:var(--fl-ink)}
+.change-requests{list-style:none;margin:12px -12px 0;padding:0}
+.change-requests li{position:relative}
+.change-requests li+li::before{content:"";position:absolute;top:0;left:82px;right:12px;border-top:1px solid var(--fl-line)}
+.change-requests button{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border:0;border-radius:14px;background:none;text-align:left;cursor:default;color:var(--fl-ink);transition:background var(--fl-fast)}
+.change-requests button:hover{background:var(--fl-hover)}
+.change-requests li:hover+li::before,.change-requests li:hover::before{border-color:transparent}
 .change-requests img,.change-request-blank{flex:none;width:56px;height:40px;object-fit:cover;object-position:top;border:1px solid var(--fl-line);border-radius:var(--fl-r-xs);background:var(--fl-wash)}
 .change-requests span{display:grid;gap:2px;min-width:0}
-.change-requests b{font-weight:400;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.change-request-status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fl-muted)}
+.change-requests b{font-weight:400;font-size:16px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.change-request-status{display:flex;align-items:center;gap:6px;font-size:14px;line-height:20px;color:var(--fl-muted)}
 .change-request-status i{width:6px;height:6px;border-radius:var(--fl-r-full);background:var(--fl-faint)}
 .change-request-status.working i,.change-request-status.building i{background:var(--fl-working)}
 .change-request-status.replied i,.change-request-status.done i{background:var(--fl-success)}
 .change-request-status.failed i{background:var(--fl-danger)}
 .change-request-detail{display:grid;gap:0}
-.change-request-back{display:inline-flex;align-items:center;gap:6px;justify-self:start;border:0;background:none;padding:0;color:var(--fl-muted);font-size:13px;cursor:pointer}
-.change-request-detail>img{margin-top:20px;width:100%;max-height:320px;object-fit:contain;object-position:top;border:1px solid var(--fl-line);border-radius:var(--fl-r-md);background:var(--fl-wash)}
-.change-request-note{margin:20px 0 6px;font-size:16px;white-space:pre-wrap}
-.change-request-message{margin-top:20px}
-.change-request-message small{font-size:12px;color:var(--fl-muted)}
-.change-request-message p{margin:2px 0 0;white-space:pre-wrap}
-.change-request-detail .change-request-compose{margin-top:24px;width:100%}
-.change-request-blank{display:grid;place-items:center;color:var(--fl-faint)}
-.change-request-remove{justify-self:start;margin-top:24px;border:0;background:none;padding:0;color:var(--fl-danger);font-size:13px;cursor:pointer}
-button.change-request-sent{cursor:pointer;color:var(--fl-ink);font:inherit;font-size:13px}
+.change-request-back{display:inline-flex;align-items:center;gap:4px;justify-self:start;margin:-8px 0 0 -10px;border:0;border-radius:var(--fl-r-full);background:none;padding:8px 12px 8px 6px;color:var(--fl-muted);font-size:14px;line-height:20px;cursor:default;transition:background var(--fl-fast)}
+.change-request-back:hover{background:var(--fl-hover);color:var(--fl-ink)}
+.change-request-detail>img{margin-top:16px;width:100%;max-height:320px;object-fit:contain;object-position:top;border:1px solid var(--fl-line);border-radius:var(--fl-r-list);background:var(--fl-wash)}
+.change-request-note{margin:24px 0 8px;font-size:20px;line-height:26px;letter-spacing:-.2px;white-space:pre-wrap}
+.change-request-message{margin-top:24px}
+.change-request-message small{display:block;font-size:14px;line-height:20px;font-weight:600;color:var(--fl-muted)}
+.change-request-message p{margin:4px 0 0;font-size:16px;line-height:24px;white-space:pre-wrap}
+.change-request-detail .change-request-compose{margin-top:28px;width:100%}
+.change-request-blank{display:grid;place-items:center;color:var(--fl-muted)}
+.change-request-remove{justify-self:start;margin:24px 0 0 -12px;border:0;border-radius:var(--fl-r-full);background:none;padding:8px 12px;color:var(--fl-danger);font-size:14px;line-height:20px;cursor:default;transition:background var(--fl-fast)}
+.change-request-remove:hover{background:var(--fl-hover)}
 
-/* The list's own dialog, when the app doesn't pass one. */
-.change-request-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 64px);border:1px solid var(--fl-line);border-radius:var(--fl-r-md);padding:28px;background:var(--fl-paper);color:var(--fl-ink);overflow:auto}
-.change-request-dialog::backdrop{background:#0003}
-.change-request-dialog h2{margin:0;font-size:20px;font-weight:400}
-.change-request-close{position:absolute;top:16px;right:16px;border:0;background:none;color:var(--fl-muted);cursor:pointer}
-.change-request-empty{color:var(--fl-muted)}
+/* The list's own dialog, when the app doesn't pass one: Familiar's modal. */
+.change-request-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 64px);box-sizing:border-box;border:0;border-radius:var(--fl-r-modal);padding:28px;background:var(--fl-paper);color:var(--fl-ink);overflow:auto;box-shadow:var(--fl-shadow-lg);font-size:16px;line-height:24px}
+.change-request-dialog:focus{outline:none}
+.change-request-dialog[open]{animation:fl-appear var(--fl-base) var(--fl-ease)}
+.change-request-dialog::backdrop{background:var(--fl-backdrop)}
+.change-request-dialog h2{margin:0;padding-right:40px;font-size:20px;line-height:26px;letter-spacing:-.2px;font-weight:600}
+.change-request-close{position:absolute;top:20px;right:20px}
+.change-request-empty{margin:12px 0 0;font-size:14px;line-height:20px;color:var(--fl-muted)}

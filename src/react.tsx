@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type C
 import { useMutation, useQuery } from 'convex/react';
 import type { DefaultFunctionArgs, FunctionReference } from 'convex/server';
 import { toCanvas } from 'html-to-image';
-import { ArrowLeft, ArrowUp, Eraser, MessageSquareText, Undo2, X } from 'lucide-react';
+import { ArrowUp, Check, ChevronLeft, Eraser, MessageSquareText, Undo2, X } from 'lucide-react';
 import { ConvexProvider, ConvexReactClient } from 'convex/react';
 import { anyApi } from 'convex/server';
 import { DEFAULT_APP_HOST, Signals } from './index';
@@ -88,7 +88,11 @@ function Loop({ api, listing, onListing, onSent, Modal = Dialog, title = 'Asks',
   return (
     <>
       {shot && <Editor api={api} shot={shot.canvas} screen={shot.screen} onClose={() => setShot(undefined)} onSent={() => { setShot(undefined); setSent(true); onSent?.(); }} />}
-      {sent && <button className="change-request-sent" role="status" data-change-request onClick={() => { setSent(false); onListing(true); }}>Sent</button>}
+      {sent && (
+        <button className="change-request-sent" role="status" data-change-request onClick={() => { setSent(false); onListing(true); }}>
+          <i><Check size={12} strokeWidth={3} /></i>Sent
+        </button>
+      )}
       {listing && <Requests api={api} Modal={Modal} title={title} hint={hint} onClose={() => onListing(false)} />}
     </>
   );
@@ -188,11 +192,11 @@ function Editor({ api, shot, screen, onClose, onSent }: { api: FeedbackApi; shot
     <dialog ref={dialog} className="change-request" aria-label="Request a change" data-change-request
       onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <div className="change-request-controls">
-        <button className="icon" aria-label="Cancel" onClick={onClose}><X size={18} strokeWidth={1.5} /></button>
+        <button className="change-request-icon" aria-label="Cancel" onClick={onClose}><X size={20} strokeWidth={2} /></button>
         {!strokes.length && <span className="change-request-hint">Draw to point at it</span>}
         <span className="change-request-tools">
-          <button className="icon" aria-label="Undo" disabled={!strokes.length} onClick={() => setStrokes((s) => s.slice(0, -1))}><Undo2 size={18} strokeWidth={1.5} /></button>
-          <button className="icon" aria-label="Clear" disabled={!strokes.length} onClick={() => setStrokes([])}><Eraser size={18} strokeWidth={1.5} /></button>
+          <button className="change-request-icon" aria-label="Undo" disabled={!strokes.length} onClick={() => setStrokes((s) => s.slice(0, -1))}><Undo2 size={20} strokeWidth={2} /></button>
+          <button className="change-request-icon" aria-label="Clear" disabled={!strokes.length} onClick={() => setStrokes([])}><Eraser size={20} strokeWidth={2} /></button>
         </span>
       </div>
       <div className="change-request-page">
@@ -211,7 +215,7 @@ function Editor({ api, shot, screen, onClose, onSent }: { api: FeedbackApi; shot
         <div className="change-request-field">
           <textarea rows={1} placeholder="What should change?" value={note} onChange={(e) => setNote(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(); } }} />
-          <button type="submit" className="change-request-send" aria-label="Send" disabled={!ready}><ArrowUp size={14} strokeWidth={2.5} /></button>
+          <button type="submit" className="change-request-send" aria-label="Send" hidden={!note.trim()} disabled={!ready}><ArrowUp size={20} strokeWidth={2.25} /></button>
         </div>
       </form>
     </dialog>
@@ -251,12 +255,12 @@ function Requests({ api, Modal, title, hint, onClose }: { api: FeedbackApi; Moda
     <Modal title={title} onClose={onClose}>
       {shown ? <Request api={api} title={title} request={shown} onBack={() => setOpen(undefined)} /> : <>
         <h2>{title}</h2>
-        {sent && !sent.length && <p className="change-request-empty muted">None yet. {hint}</p>}
+        {sent && !sent.length && <p className="change-request-empty">None yet. {hint}</p>}
         <ul className="change-requests">
           {rows.map((r) => (
             <li key={r.id}>
               <button onClick={() => setOpen(r.id)}>
-                {r.image ? <img src={r.image} alt="" /> : <span className="change-request-blank"><MessageSquareText size={16} strokeWidth={1.5} /></span>}
+                {r.image ? <img src={r.image} alt="" /> : <span className="change-request-blank"><MessageSquareText size={16} strokeWidth={2} /></span>}
                 <span><b>{r.note}</b><Status request={r} /></span>
               </button>
             </li>
@@ -279,7 +283,7 @@ function Request({ api, title, request, onBack }: { api: FeedbackApi; title: str
   const thread = request.messages.length ? request.messages : request.reply ? [{ from: 'claude' as const, text: request.reply, at: request.at }] : [];
   return (
     <div className="change-request-detail">
-      <button className="change-request-back" onClick={onBack}><ArrowLeft size={16} strokeWidth={1.5} />{title}</button>
+      <button className="change-request-back" onClick={onBack}><ChevronLeft size={18} strokeWidth={2} />{title}</button>
       {request.image && <img src={request.image} alt="The screenshot, drawn on" />}
       <p className="change-request-note">{request.note}</p>
       <Status request={request} />
@@ -320,7 +324,7 @@ function Compose({ placeholder, label, onSend }: { placeholder: string; label: s
       <div className="change-request-field">
         <textarea rows={1} value={draft} aria-label={label} placeholder={placeholder} onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(); } }} />
-        <button type="submit" className="change-request-send" aria-label="Send" disabled={!draft.trim() || sending}><ArrowUp size={14} strokeWidth={2.5} /></button>
+        <button type="submit" className="change-request-send" aria-label="Send" hidden={!draft.trim()} disabled={sending}><ArrowUp size={20} strokeWidth={2.25} /></button>
       </div>
     </form>
   );
@@ -343,12 +347,14 @@ function Dialog({ title, onClose, children }: ModalProps) {
   useEffect(() => {
     const d = ref.current;
     d?.showModal();
+    // The dialog itself takes focus, not its close button, so it opens without a ring on the X.
+    d?.focus();
     return () => d?.close();
   }, []);
   return (
-    <dialog ref={ref} className="change-request-dialog" aria-label={title} data-change-request
+    <dialog ref={ref} className="change-request-dialog" aria-label={title} data-change-request tabIndex={-1}
       onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <button className="change-request-close" aria-label="Close dialog" onClick={onClose}><X size={20} /></button>
+      <button className="change-request-icon change-request-close" aria-label="Close dialog" onClick={onClose}><X size={20} strokeWidth={2} /></button>
       {children}
     </dialog>
   );
